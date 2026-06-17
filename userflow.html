@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GFiling – User Flow Diagram</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', Tahoma, sans-serif; background: #f0f4fb; overflow: hidden; }
+
+    .toolbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: linear-gradient(135deg, #1a3c6e 0%, #2563b0 100%);
+      color: #fff; padding: 10px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 2px 12px rgba(0,0,0,.2);
+    }
+    .toolbar h1 { font-size: 1.2rem; letter-spacing: .5px; }
+    .toolbar-right { display: flex; gap: 10px; align-items: center; }
+    .btn-toolbar {
+      padding: 6px 16px; border-radius: 20px; border: 1.5px solid #fff;
+      background: transparent; color: #fff; cursor: pointer; font-size: .85rem;
+      transition: background .2s;
+    }
+    .btn-toolbar:hover { background: rgba(255,255,255,.2); }
+    .zoom-info { font-size: .85rem; min-width: 50px; text-align: center; }
+
+    /* Tab bar */
+    .tab-bar {
+      position: fixed; top: 50px; left: 0; right: 0; z-index: 99;
+      background: #fff; border-bottom: 2px solid #e0e8f5;
+      display: flex; gap: 0; padding: 0 24px;
+    }
+    .tab-btn {
+      padding: 10px 24px; border: none; background: transparent;
+      color: #555; font-size: .9rem; font-weight: 600; cursor: pointer;
+      border-bottom: 3px solid transparent; margin-bottom: -2px;
+      transition: all .2s;
+    }
+    .tab-btn.active { color: #2563b0; border-bottom-color: #2563b0; }
+    .tab-btn:hover { color: #2563b0; }
+
+    /* Canvas area */
+    .canvas-wrapper {
+      position: fixed; top: 98px; left: 0; right: 0; bottom: 0;
+      overflow: hidden; cursor: grab;
+    }
+    .canvas-wrapper:active { cursor: grabbing; }
+    .canvas {
+      position: absolute; transform-origin: 0 0;
+      width: 3200px; height: 2000px;
+    }
+
+    .flow-panel { display: none; }
+    .flow-panel.active { display: block; }
+
+    /* SVG overlay */
+    .arrows-svg {
+      position: absolute; top: 0; left: 0;
+      width: 3200px; height: 2000px;
+      pointer-events: none;
+    }
+
+    /* Nodes */
+    .node {
+      position: absolute; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      text-align: center; font-size: .78rem; font-weight: 600;
+      padding: 8px 12px; line-height: 1.3;
+      box-shadow: 0 2px 8px rgba(0,0,0,.12);
+      user-select: none;
+    }
+    .node-start {
+      border-radius: 50px;
+      background: #ff6b6b; color: #fff;
+      width: 80px; height: 40px;
+      border: 2px solid #e53935;
+    }
+    .node-end {
+      border-radius: 50px;
+      background: #ff6b6b; color: #fff;
+      width: 80px; height: 40px;
+      border: 2px solid #e53935;
+    }
+    .node-action {
+      background: #69db7c; color: #1a4a22;
+      border: 2px solid #40c057;
+      width: 140px; min-height: 50px;
+    }
+    .node-action-blue {
+      background: #74c0fc; color: #0d3561;
+      border: 2px solid #339af0;
+      width: 140px; min-height: 50px;
+    }
+    .node-action-orange {
+      background: #ffd43b; color: #5c3a00;
+      border: 2px solid #fab005;
+      width: 140px; min-height: 50px;
+    }
+    .node-action-purple {
+      background: #da77f2; color: #3c0f5a;
+      border: 2px solid #be4bdb;
+      width: 140px; min-height: 50px;
+    }
+    .node-action-red {
+      background: #ff8787; color: #5c0000;
+      border: 2px solid #f03e3e;
+      width: 140px; min-height: 50px;
+    }
+    .node-decision {
+      background: #a9d4f5; color: #0a3460;
+      border: 2px solid #339af0;
+      width: 110px; height: 110px;
+      border-radius: 0;
+      transform: rotate(45deg);
+      padding: 0;
+    }
+    .node-decision .dtext {
+      transform: rotate(-45deg);
+      font-size: .72rem; font-weight: 700;
+      padding: 4px;
+    }
+    /* user markers */
+    .user-marker {
+      position: absolute;
+      background: #ffe066; color: #333;
+      border-radius: 8px; padding: 6px 14px;
+      font-size: .95rem; font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+      display: flex; align-items: center; gap: 6px;
+      z-index: 10;
+    }
+    .user-marker::before {
+      content: '';
+      width: 0; height: 0;
+      border-top: 8px solid transparent;
+      border-bottom: 8px solid transparent;
+    }
+    .marker-guest { background: #e3f2fd; border: 2px solid #90caf9; color: #1565c0; }
+    .marker-guest::before { border-right: 12px solid #90caf9; }
+    .marker-auth { background: #fce4ec; border: 2px solid #f48fb1; color: #880e4f; }
+    .marker-auth::before { border-right: 12px solid #f48fb1; }
+    .marker-buy { background: #e8f5e9; border: 2px solid #a5d6a7; color: #1b5e20; }
+    .marker-buy::before { border-right: 12px solid #a5d6a7; }
+    .marker-docs { background: #fff3e0; border: 2px solid #ffcc80; color: #e65100; }
+    .marker-docs::before { border-right: 12px solid #ffcc80; }
+
+    /* Section labels */
+    .section-label {
+      position: absolute;
+      font-size: .75rem; font-weight: 700; letter-spacing: 1px;
+      color: #aaa; text-transform: uppercase;
+      border-left: 3px solid #ddd; padding-left: 8px;
+    }
+
+    /* arrow label */
+    .arrow-label {
+      position: absolute;
+      font-size: .7rem; font-weight: 600;
+      background: #fff; padding: 2px 6px;
+      border-radius: 4px; color: #555;
+      border: 1px solid #ddd;
+    }
+
+    /* legend */
+    .legend {
+      position: fixed; bottom: 16px; right: 16px;
+      background: #fff; border-radius: 10px;
+      padding: 12px 16px; box-shadow: 0 2px 12px rgba(0,0,0,.12);
+      z-index: 100; font-size: .78rem;
+    }
+    .legend h4 { font-size: .8rem; color: #333; margin-bottom: 8px; }
+    .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+    .legend-box { width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0; }
+    .legend-diamond {
+      width: 14px; height: 14px; transform: rotate(45deg);
+      border-radius: 2px; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="toolbar">
+  <h1>🗺️ GFiling – User Flow Diagram</h1>
+  <div class="toolbar-right">
+    <button class="btn-toolbar" onclick="zoomIn()">＋ Zoom In</button>
+    <span class="zoom-info" id="zoomInfo">100%</span>
+    <button class="btn-toolbar" onclick="zoomOut()">－ Zoom Out</button>
+    <button class="btn-toolbar" onclick="resetZoom()">⟳ Reset</button>
+  </div>
+</div>
+
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('guest')">🌐 Guest Flow</button>
+  <button class="tab-btn" onclick="switchTab('auth')">🔐 Auth Flow</button>
+  <button class="tab-btn" onclick="switchTab('buy')">🛒 Buy & Payment Flow</button>
+  <button class="tab-btn" onclick="switchTab('docs')">📁 Documents Flow</button>
+  <button class="tab-btn" onclick="switchTab('full')">🗺️ Full Overview</button>
+</div>
+
+<div class="canvas-wrapper" id="canvasWrapper">
+  <div class="canvas" id="mainCanvas">
+
+    <!-- ═══════════════ GUEST FLOW ═══════════════ -->
+    <div id="flow-guest" class="flow-panel active">
+      <svg class="arrows-svg" id="svg-guest"></svg>
+
+      <!-- User marker -->
+      <div class="user-marker marker-guest" style="left:30px;top:40px">🌐 Guest / Public User</div>
+
+      <!-- Nodes -->
+      <div class="node node-start"   id="g-start"   style="left:360px;top:40px">Start</div>
+      <div class="node node-action"  id="g-home"    style="left:330px;top:130px">Home Page<br/><small>Hero·Services·Search</small></div>
+      <div class="node node-action"  id="g-search"  style="left:330px;top:240px">Search / Browse<br/>Services</div>
+      <div class="node node-action"  id="g-svc"     style="left:330px;top:350px">Service Detail Page<br/><small>[service_slug]</small></div>
+
+      <!-- Decision: want to buy? -->
+      <div class="node node-decision" id="g-wantbuy" style="left:305px;top:455px"><div class="dtext">Want to<br/>Buy?</div></div>
+
+      <!-- Yes → need login -->
+      <div class="node node-action-orange" id="g-needlogin" style="left:530px;top:470px">Redirected to<br/>Login Page</div>
+      <!-- No → enquiry -->
+      <div class="node node-action-blue" id="g-enquiry" style="left:100px;top:470px">Open Enquiry<br/>Modal</div>
+      <div class="node node-action-blue" id="g-submit"  style="left:100px;top:580px">Submit Enquiry<br/><small>+reCAPTCHA+UTM</small></div>
+      <div class="node node-action"      id="g-thanks"  style="left:100px;top:680px">Thank You /<br/>Confirmation</div>
+      <div class="node node-end"         id="g-end1"    style="left:120px;top:780px">End</div>
+
+      <!-- Buy License path -->
+      <div class="node node-action" id="g-blisting" style="left:530px;top:580px">Buy License<br/>Listing Page</div>
+      <div class="node node-action" id="g-bdetail"  style="left:530px;top:680px">License Detail<br/><small>/buy-license/[id]/[name]</small></div>
+
+      <!-- Decision: logged in? -->
+      <div class="node node-decision" id="g-loggedin" style="left:505px;top:780px"><div class="dtext">Already<br/>Logged In?</div></div>
+
+      <div class="node node-action-orange" id="g-login2" style="left:730px;top:795px">Login / Register</div>
+      <div class="node node-action"        id="g-cart"   style="left:530px;top:940px">Add to Cart /<br/>Wishlist</div>
+      <div class="node node-end"           id="g-end2"   style="left:560px;top:1040px">Continue →<br/>Checkout</div>
+
+      <!-- Blog path -->
+      <div class="node node-action-purple" id="g-blog"   style="left:800px;top:130px">Blog Listing<br/><small>/blog</small></div>
+      <div class="node node-action-purple" id="g-blogd"  style="left:800px;top:240px">Blog Detail<br/><small>/blog/[slug]</small></div>
+
+      <!-- Static pages -->
+      <div class="node node-action-blue" id="g-about"  style="left:1000px;top:130px">About Us</div>
+      <div class="node node-action-blue" id="g-contact" style="left:1000px;top:210px">Contact Us</div>
+      <div class="node node-action-blue" id="g-faq"    style="left:1000px;top:290px">FAQ</div>
+      <div class="node node-action-blue" id="g-terms"  style="left:1000px;top:370px">Terms / Privacy<br/>/ Disclaimer</div>
+
+      <!-- Partner path -->
+      <div class="node node-action-orange" id="g-partner" style="left:800px;top:400px">Partner With Us<br/><small>/partner/register</small></div>
+      <div class="node node-action-orange" id="g-partdoc" style="left:800px;top:510px">Partner Upload<br/>Documents</div>
+      <div class="node node-action-orange" id="g-ref"     style="left:800px;top:620px">Referral Partner<br/>Register</div>
+      <div class="node node-action-orange" id="g-refdoc"  style="left:800px;top:730px">Referral Partner<br/>Upload Docs</div>
+
+      <!-- Section labels -->
+      <div class="section-label" style="left:30px;top:455px">Enquiry Path</div>
+      <div class="section-label" style="left:490px;top:560px">Buy Path</div>
+      <div class="section-label" style="left:760px;top:110px">Content / Info</div>
+      <div class="section-label" style="left:760px;top:380px">Partner Path</div>
+
+      <!-- Arrow labels -->
+      <div class="arrow-label" style="left:488px;top:490px">Yes – Buy</div>
+      <div class="arrow-label" style="left:180px;top:490px">No – Enquire</div>
+      <div class="arrow-label" style="left:738px;top:820px">Not logged in</div>
+      <div class="arrow-label" style="left:500px;top:910px">Logged in</div>
+    </div>
+
+    <!-- ═══════════════ AUTH FLOW ═══════════════ -->
+    <div id="flow-auth" class="flow-panel">
+      <svg class="arrows-svg" id="svg-auth"></svg>
+
+      <div class="user-marker marker-auth" style="left:30px;top:40px">🔐 Auth User</div>
+
+      <div class="node node-start"         id="a-start"   style="left:360px;top:40px">Start</div>
+      <div class="node node-action"        id="a-landing"  style="left:330px;top:130px">Landing / Any<br/>Protected Page</div>
+      <div class="node node-decision"      id="a-isauth"  style="left:305px;top:230px"><div class="dtext">Already<br/>Auth?</div></div>
+      <div class="node node-action"        id="a-dash"    style="left:530px;top:245px">Dashboard</div>
+      <div class="node node-end"           id="a-end1"    style="left:560px;top:360px">End</div>
+      <div class="node node-action-orange" id="a-login"   style="left:330px;top:390px">Login Page<br/><small>/login</small></div>
+      <div class="node node-decision"      id="a-cred"    style="left:305px;top:490px"><div class="dtext">Credentials<br/>OK?</div></div>
+      <div class="node node-action"        id="a-loggedin" style="left:530px;top:505px">Set Auth Token<br/>localStorage</div>
+      <div class="node node-action"        id="a-dash2"   style="left:530px;top:620px">Redirect to<br/>Dashboard</div>
+      <div class="node node-end"           id="a-end2"    style="left:560px;top:720px">End</div>
+
+      <!-- Forgot password -->
+      <div class="node node-action-red"   id="a-forgot"  style="left:110px;top:505px">Forgot Password<br/><small>/forgot-password</small></div>
+      <div class="node node-action-orange" id="a-email"   style="left:110px;top:615px">Enter Email<br/>Address</div>
+      <div class="node node-decision"      id="a-emailok" style="left:85px;top:715px"><div class="dtext">Email in<br/>DB?</div></div>
+      <div class="node node-action"        id="a-sent"    style="left:110px;top:875px">Reset Email<br/>Sent</div>
+      <div class="node node-action-red"    id="a-nomail"  style="left:310px;top:875px">Show Error<br/>"Email not found"</div>
+      <div class="node node-action"        id="a-reset"   style="left:110px;top:985px">User Clicks<br/>Reset Link</div>
+      <div class="node node-action"        id="a-newpass" style="left:110px;top:1085px">Enter New<br/>Password</div>
+      <div class="node node-action"        id="a-confirm" style="left:110px;top:1185px">Password Updated<br/>Confirmation</div>
+      <div class="node node-end"           id="a-end3"    style="left:140px;top:1285px">Redirect Login</div>
+
+      <!-- Register -->
+      <div class="node node-action-purple" id="a-signup"  style="left:760px;top:390px">Sign Up Page<br/><small>/signup</small></div>
+      <div class="node node-action-purple" id="a-form"    style="left:760px;top:490px">Fill Registration<br/>Form</div>
+      <div class="node node-action-purple" id="a-otp"     style="left:760px;top:590px">OTP Verification<br/>Modal</div>
+      <div class="node node-decision"      id="a-otpok"   style="left:735px;top:690px"><div class="dtext">OTP<br/>Valid?</div></div>
+      <div class="node node-action"        id="a-regdone" style="left:760px;top:850px">Registration<br/>Complete</div>
+      <div class="node node-action-red"    id="a-badotp"  style="left:960px;top:760px">Show OTP<br/>Error / Resend</div>
+      <div class="node node-end"           id="a-end4"    style="left:790px;top:960px">Auto Login →<br/>Dashboard</div>
+
+      <!-- Idle logout -->
+      <div class="node node-action-orange" id="a-idle"    style="left:1100px;top:390px">User Idle<br/>(Inactivity Timer)</div>
+      <div class="node node-action-red"    id="a-idlemod" style="left:1100px;top:490px">Show Logout<br/>Confirm Modal</div>
+      <div class="node node-decision"      id="a-idleok"  style="left:1075px;top:590px"><div class="dtext">Stay<br/>Active?</div></div>
+      <div class="node node-action"        id="a-stay"    style="left:1100px;top:750px">Session<br/>Continues</div>
+      <div class="node node-action-red"    id="a-logout"  style="left:1300px;top:660px">Clear Token<br/>localStorage</div>
+      <div class="node node-end"           id="a-end5"    style="left:1330px;top:760px">Redirect Login</div>
+
+      <!-- Labels -->
+      <div class="arrow-label" style="left:480px;top:265px">Yes</div>
+      <div class="arrow-label" style="left:310px;top:395px">No</div>
+      <div class="arrow-label" style="left:490px;top:525px">Yes</div>
+      <div class="arrow-label" style="left:165px;top:525px">No</div>
+      <div class="arrow-label" style="left:150px;top:830px">Yes – matches</div>
+      <div class="arrow-label" style="left:240px;top:890px">No</div>
+      <div class="arrow-label" style="left:790px;top:760px">Valid</div>
+      <div class="arrow-label" style="left:920px;top:770px">Invalid</div>
+      <div class="arrow-label" style="left:1140px;top:720px">No – logout</div>
+      <div class="arrow-label" style="left:1090px;top:740px">Yes</div>
+    </div>
+
+    <!-- ═══════════════ BUY FLOW ═══════════════ -->
+    <div id="flow-buy" class="flow-panel">
+      <svg class="arrows-svg" id="svg-buy"></svg>
+
+      <div class="user-marker marker-buy" style="left:30px;top:40px">🛒 Logged-In User (Buy)</div>
+
+      <div class="node node-start"         id="b-start"   style="left:360px;top:40px">Start</div>
+      <div class="node node-action"        id="b-dash"    style="left:330px;top:130px">Dashboard</div>
+      <div class="node node-action"        id="b-bl"      style="left:330px;top:230px">Buy License<br/>Listing Page</div>
+      <div class="node node-action"        id="b-filter"  style="left:110px;top:230px">Apply Filters /<br/>Search</div>
+      <div class="node node-action"        id="b-bdetail" style="left:330px;top:340px">License Detail<br/><small>/buy-license/[id]/[name]</small></div>
+      <div class="node node-decision"      id="b-action"  style="left:305px;top:445px"><div class="dtext">User<br/>Action?</div></div>
+      <div class="node node-action-orange" id="b-wish"    style="left:100px;top:460px">Add to<br/>Wishlist ❤️</div>
+      <div class="node node-action"        id="b-cart"    style="left:530px;top:460px">Add to<br/>Cart 🛒</div>
+      <div class="node node-action"        id="b-rec"     style="left:760px;top:340px">Recommended<br/>Licenses Panel</div>
+
+      <!-- Wishlist path -->
+      <div class="node node-action-orange" id="b-wl"      style="left:100px;top:580px">Wishlist Page<br/><small>/wishlist</small></div>
+      <div class="node node-decision"      id="b-wact"    style="left:75px;top:680px"><div class="dtext">Action on<br/>Item?</div></div>
+      <div class="node node-action"        id="b-movetoc" style="left:100px;top:840px">Move to<br/>Cart</div>
+      <div class="node node-action-red"    id="b-removew" style="left:280px;top:840px">Remove from<br/>Wishlist</div>
+
+      <!-- Cart / Checkout path -->
+      <div class="node node-action"        id="b-checkout" style="left:530px;top:580px">Checkout Page<br/><small>/checkout</small></div>
+      <div class="node node-action"        id="b-order"    style="left:530px;top:680px">Order Summary<br/>Review</div>
+      <div class="node node-decision"      id="b-proceed"  style="left:505px;top:780px"><div class="dtext">Proceed to<br/>Pay?</div></div>
+      <div class="node node-action-red"    id="b-editcart" style="left:730px;top:795px">Edit Cart /<br/>Go Back</div>
+      <div class="node node-action"        id="b-pay"      style="left:530px;top:940px">Payment Page<br/><small>Razorpay</small></div>
+      <div class="node node-decision"      id="b-payok"    style="left:505px;top:1040px"><div class="dtext">Payment<br/>OK?</div></div>
+      <div class="node node-action"        id="b-success"  style="left:530px;top:1200px">Payment Success<br/><small>/payment/success</small></div>
+      <div class="node node-action-red"    id="b-fail"     style="left:730px;top:1100px">Payment Failed<br/>Show Error</div>
+      <div class="node node-action-orange" id="b-retry"    style="left:730px;top:1200px">Retry / Change<br/>Payment Method</div>
+      <div class="node node-action"        id="b-orddet"   style="left:530px;top:1310px">Order Details<br/><small>/order-details/[id]</small></div>
+      <div class="node node-action"        id="b-srn"      style="left:530px;top:1420px">SRN Created /<br/>Service Starts</div>
+      <div class="node node-end"           id="b-end"      style="left:560px;top:1520px">End</div>
+
+      <!-- Buy Service path -->
+      <div class="node node-action-purple" id="b-bs"       style="left:1000px;top:130px">Buy Service<br/><small>/buy-service</small></div>
+      <div class="node node-action-purple" id="b-bsdet"    style="left:1000px;top:230px">Service Detail &<br/>Upload Docs</div>
+      <div class="node node-action-purple" id="b-bspay"    style="left:1000px;top:340px">Proceed to<br/>Payment</div>
+      <div class="node node-end"           id="b-bsend"    style="left:1030px;top:440px">Same Payment<br/>Flow →</div>
+
+      <!-- Labels -->
+      <div class="arrow-label" style="left:170px;top:480px">Wishlist</div>
+      <div class="arrow-label" style="left:490px;top:480px">Buy Now</div>
+      <div class="arrow-label" style="left:550px;top:810px">Yes</div>
+      <div class="arrow-label" style="left:700px;top:815px">No – edit</div>
+      <div class="arrow-label" style="left:560px;top:1070px">Success</div>
+      <div class="arrow-label" style="left:700px;top:1060px">Failed</div>
+    </div>
+
+    <!-- ═══════════════ DOCS FLOW ═══════════════ -->
+    <div id="flow-docs" class="flow-panel">
+      <svg class="arrows-svg" id="svg-docs"></svg>
+
+      <div class="user-marker marker-docs" style="left:30px;top:40px">📁 Logged-In User (Docs)</div>
+
+      <div class="node node-start"         id="d-start"   style="left:360px;top:40px">Start</div>
+      <div class="node node-action"        id="d-dash"    style="left:330px;top:130px">Dashboard</div>
+
+      <!-- Upload docs path -->
+      <div class="node node-action"        id="d-upload"  style="left:110px;top:230px">Upload Documents<br/><small>/buy-service/[id]</small></div>
+      <div class="node node-action-blue"   id="d-tabs"    style="left:110px;top:340px">License Tabs</div>
+      <div class="node node-action"        id="d-mand"    style="left:0px;top:450px">Mandatory<br/>Documents</div>
+      <div class="node node-action-orange" id="d-other"   style="left:160px;top:450px">Other<br/>Documents</div>
+      <div class="node node-action-purple" id="d-map"     style="left:320px;top:450px">Mapping<br/>Documents</div>
+      <div class="node node-action-blue"   id="d-add"     style="left:160px;top:560px">Additional<br/>Documents</div>
+      <div class="node node-decision"      id="d-allup"   style="left:135px;top:660px"><div class="dtext">All Docs<br/>Uploaded?</div></div>
+      <div class="node node-action"        id="d-submit"  style="left:110px;top:820px">Submit<br/>Documents</div>
+      <div class="node node-action-red"    id="d-missing" style="left:340px;top:820px">Show Missing<br/>Doc Warning</div>
+      <div class="node node-end"           id="d-end1"    style="left:140px;top:920px">Docs Submitted</div>
+
+      <!-- Signed docs path -->
+      <div class="node node-action-orange" id="d-signed"  style="left:530px;top:230px">Signed Document<br/><small>/signed-document/[id]</small></div>
+      <div class="node node-action-orange" id="d-viewsig" style="left:530px;top:340px">View Signed<br/>Document</div>
+      <div class="node node-decision"      id="d-signok"  style="left:505px;top:440px"><div class="dtext">Download<br/>or View?</div></div>
+      <div class="node node-action"        id="d-dl"      style="left:530px;top:600px">Download File</div>
+      <div class="node node-action-blue"   id="d-preview" style="left:720px;top:600px">Preview in<br/>Modal</div>
+      <div class="node node-end"           id="d-end2"    style="left:560px;top:700px">End</div>
+
+      <!-- Doc repository path -->
+      <div class="node node-action-purple" id="d-repo"    style="left:900px;top:230px">Document<br/>Repository</div>
+      <div class="node node-action-purple" id="d-repolist" style="left:900px;top:340px">List All<br/>Documents</div>
+      <div class="node node-decision"      id="d-repoact" style="left:875px;top:440px"><div class="dtext">User<br/>Action?</div></div>
+      <div class="node node-action"        id="d-repdl"   style="left:900px;top:600px">Download<br/>Document</div>
+      <div class="node node-action-blue"   id="d-reprev"  style="left:1080px;top:600px">Preview<br/>Document</div>
+      <div class="node node-end"           id="d-end3"    style="left:930px;top:700px">End</div>
+
+      <!-- Transaction path -->
+      <div class="node node-action-red"    id="d-tx"      style="left:1260px;top:230px">View Transactions<br/><small>/view-transaction</small></div>
+      <div class="node node-action-red"    id="d-txdet"   style="left:1260px;top:340px">Transaction Detail<br/><small>/[payment_id]/[service_id]</small></div>
+      <div class="node node-decision"      id="d-txact"   style="left:1235px;top:440px"><div class="dtext">Action<br/>Type?</div></div>
+      <div class="node node-action"        id="d-conf"    style="left:1160px;top:600px">Confirm<br/>Modal</div>
+      <div class="node node-action-red"    id="d-err"     style="left:1280px;top:600px">Error<br/>Modal</div>
+      <div class="node node-action"        id="d-succ"    style="left:1400px;top:600px">Success<br/>Modal</div>
+      <div class="node node-action-blue"   id="d-expert"  style="left:1520px;top:600px">Expert Info<br/>Modal</div>
+      <div class="node node-end"           id="d-end4"    style="left:1290px;top:720px">End</div>
+
+      <!-- Labels -->
+      <div class="arrow-label" style="left:145px;top:810px">All uploaded</div>
+      <div class="arrow-label" style="left:270px;top:820px">Missing docs</div>
+      <div class="arrow-label" style="left:540px;top:570px">Download</div>
+      <div class="arrow-label" style="left:680px;top:570px">View</div>
+    </div>
+
+    <!-- ═══════════════ FULL OVERVIEW ═══════════════ -->
+    <div id="flow-full" class="flow-panel">
+      <svg class="arrows-svg" id="svg-full"></svg>
+
+      <div class="user-marker marker-guest"  style="left:30px;top:40px">🌐 Guest</div>
+      <div class="user-marker marker-auth"   style="left:200px;top:40px">🔐 Auth User</div>
+      <div class="user-marker marker-buy"    style="left:380px;top:40px">🛒 Buyer</div>
+      <div class="user-marker marker-docs"   style="left:540px;top:40px">📁 Doc User</div>
+
+      <!-- Start -->
+      <div class="node node-start"         id="f-start" style="left:760px;top:80px">Start</div>
+
+      <!-- Entry points -->
+      <div class="node node-action"        id="f-home"   style="left:730px;top:170px">Home Page</div>
+      <div class="node node-action-blue"   id="f-search" style="left:400px;top:170px">Search</div>
+      <div class="node node-action-orange" id="f-direct" style="left:1060px;top:170px">Direct URL</div>
+
+      <!-- Public pages cluster -->
+      <div class="node node-action"        id="f-svc"    style="left:400px;top:280px">Service Detail</div>
+      <div class="node node-action-purple" id="f-blog"   style="left:180px;top:280px">Blog</div>
+      <div class="node node-action-blue"   id="f-info"   style="left:620px;top:280px">Info Pages</div>
+      <div class="node node-action-orange" id="f-part"   style="left:840px;top:280px">Partner Reg</div>
+
+      <!-- Decision: auth -->
+      <div class="node node-decision"      id="f-isauth" style="left:375px;top:385px"><div class="dtext">Logged<br/>In?</div></div>
+
+      <!-- Not logged in -->
+      <div class="node node-action-orange" id="f-login"  style="left:180px;top:400px">Login / Register</div>
+      <div class="node node-action"        id="f-enquiry" style="left:620px;top:400px">Enquiry Modal<br/>(Guest)</div>
+
+      <!-- Logged in → dashboard -->
+      <div class="node node-action"        id="f-dash"   style="left:375px;top:520px">Dashboard</div>
+
+      <!-- Buy flow -->
+      <div class="node node-action"        id="f-buy"    style="left:180px;top:640px">Buy License /<br/>Service</div>
+      <div class="node node-action-orange" id="f-cart"   style="left:180px;top:750px">Cart / Wishlist</div>
+      <div class="node node-action"        id="f-co"     style="left:180px;top:860px">Checkout</div>
+      <div class="node node-action"        id="f-pay"    style="left:180px;top:970px">Payment<br/>(Razorpay)</div>
+      <div class="node node-end"           id="f-psuc"   style="left:180px;top:1080px">Payment Success</div>
+
+      <!-- Doc flow -->
+      <div class="node node-action-purple" id="f-upload" style="left:600px;top:640px">Upload<br/>Documents</div>
+      <div class="node node-action-orange" id="f-signed" style="left:600px;top:750px">Signed<br/>Documents</div>
+      <div class="node node-action-blue"   id="f-repo"   style="left:600px;top:860px">Document<br/>Repository</div>
+
+      <!-- Transaction -->
+      <div class="node node-action-red"    id="f-tx"     style="left:840px;top:640px">View<br/>Transactions</div>
+      <div class="node node-action-red"    id="f-txd"    style="left:840px;top:750px">Transaction<br/>Detail</div>
+
+      <!-- Order -->
+      <div class="node node-action"        id="f-ord"    style="left:1060px;top:640px">Order Details</div>
+      <div class="node node-action"        id="f-srn"    style="left:1060px;top:750px">SRN / Status</div>
+      <div class="node node-action"        id="f-cert"   style="left:1060px;top:860px">Certificate<br/>Download</div>
+
+      <!-- Labels -->
+      <div class="arrow-label" style="left:235px;top:420px">Not logged in</div>
+      <div class="arrow-label" style="left:395px;top:505px">Yes</div>
+    </div>
+
+  </div><!-- /canvas -->
+</div><!-- /wrapper -->
+
+<!-- Legend -->
+<div class="legend">
+  <h4>Legend</h4>
+  <div class="legend-row"><div class="legend-box" style="background:#69db7c;border:2px solid #40c057"></div> Action / Page</div>
+  <div class="legend-row"><div class="legend-box" style="background:#74c0fc;border:2px solid #339af0"></div> Info / Static</div>
+  <div class="legend-row"><div class="legend-box" style="background:#ffd43b;border:2px solid #fab005"></div> Redirect / Warning</div>
+  <div class="legend-row"><div class="legend-box" style="background:#da77f2;border:2px solid #be4bdb"></div> Auth / Partner</div>
+  <div class="legend-row"><div class="legend-box" style="background:#ff8787;border:2px solid #f03e3e"></div> Error / Logout</div>
+  <div class="legend-row"><div class="legend-diamond" style="background:#a9d4f5;border:2px solid #339af0"></div> Decision</div>
+  <div class="legend-row"><div class="legend-box" style="background:#ff6b6b;border-radius:20px;border:2px solid #e53935"></div> Start / End</div>
+</div>
+
+<script>
+  /* ── Zoom & Pan ── */
+  let scale = 1, tx = 0, ty = 0;
+  let dragging = false, startX, startY, startTx, startTy;
+  const wrapper = document.getElementById('canvasWrapper');
+  const canvas  = document.getElementById('mainCanvas');
+
+  function applyTransform() {
+    canvas.style.transform = `translate(${tx}px,${ty}px) scale(${scale})`;
+    document.getElementById('zoomInfo').textContent = Math.round(scale*100)+'%';
+  }
+  function zoomIn()    { scale = Math.min(scale+0.1, 3); applyTransform(); }
+  function zoomOut()   { scale = Math.max(scale-0.1, 0.2); applyTransform(); }
+  function resetZoom() { scale=1; tx=0; ty=0; applyTransform(); }
+
+  wrapper.addEventListener('wheel', e => {
+    e.preventDefault();
+    scale = Math.min(Math.max(scale - e.deltaY*0.001, 0.2), 3);
+    applyTransform();
+  }, { passive: false });
+
+  wrapper.addEventListener('mousedown', e => {
+    dragging = true; startX = e.clientX; startY = e.clientY;
+    startTx = tx; startTy = ty;
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragging) return;
+    tx = startTx + (e.clientX - startX);
+    ty = startTy + (e.clientY - startY);
+    applyTransform();
+  });
+  window.addEventListener('mouseup', () => dragging = false);
+
+  /* ── Tab switching ── */
+  function switchTab(tab) {
+    document.querySelectorAll('.flow-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('flow-'+tab).classList.add('active');
+    event.currentTarget.classList.add('active');
+    tx=0; ty=0; scale=0.7; applyTransform();
+    drawArrows(tab);
+  }
+
+  /* ── Arrow drawing helper ── */
+  function getCenter(el) {
+    if (!el) return null;
+    const l = parseInt(el.style.left), t = parseInt(el.style.top);
+    const w = el.offsetWidth || 140, h = el.offsetHeight || 50;
+    // decision nodes are rotated — use center
+    if (el.classList.contains('node-decision')) {
+      const side = parseInt(el.style.width) || 110;
+      return { x: l + side/2, y: t + side/2,
+               top: { x: l+side/2, y: t }, bottom: { x: l+side/2, y: t+side },
+               left: { x: l, y: t+side/2 }, right: { x: l+side, y: t+side/2 } };
+    }
+    return { x: l+w/2, y: t+h/2,
+             top: { x: l+w/2, y: t }, bottom: { x: l+w/2, y: t+h },
+             left: { x: l, y: t+h/2 }, right: { x: l+w, y: t+h/2 } };
+  }
+
+  function addArrow(svg, fromId, toId, label, color) {
+    const from = document.getElementById(fromId);
+    const to   = document.getElementById(toId);
+    if (!from || !to) return;
+    const f = getCenter(from), t2 = getCenter(to);
+    if (!f || !t2) return;
+    color = color || '#555';
+
+    // choose closest anchor pair
+    const pairs = [
+      [f.bottom, t2.top], [f.top, t2.bottom],
+      [f.right, t2.left], [f.left, t2.right],
+      [f.bottom, t2.left], [f.right, t2.top],
+      [f.left, t2.bottom], [f.bottom, t2.right]
+    ];
+    let best = pairs[0], bd = Infinity;
+    pairs.forEach(p => {
+      const d = Math.hypot(p[0].x-p[1].x, p[0].y-p[1].y);
+      if (d < bd) { bd = d; best = p; }
+    });
+    const [s, e] = best;
+    const mx = (s.x+e.x)/2, my = (s.y+e.y)/2;
+
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', `M${s.x},${s.y} C${s.x},${my} ${e.x},${my} ${e.x},${e.y}`);
+    path.setAttribute('fill','none');
+    path.setAttribute('stroke', color);
+    path.setAttribute('stroke-width','2');
+    path.setAttribute('marker-end','url(#arrowhead)');
+    svg.appendChild(path);
+  }
+
+  function ensureDefs(svg) {
+    let defs = svg.querySelector('defs');
+    if (!defs) {
+      defs = document.createElementNS('http://www.w3.org/2000/svg','defs');
+      ['#555','#2563b0','#e53935','#ef6c00','#7b1fa2'].forEach((c,i) => {
+        const m = document.createElementNS('http://www.w3.org/2000/svg','marker');
+        m.setAttribute('id','arrowhead'); m.setAttribute('markerWidth','8');
+        m.setAttribute('markerHeight','6'); m.setAttribute('refX','8');
+        m.setAttribute('refY','3'); m.setAttribute('orient','auto');
+        const poly = document.createElementNS('http://www.w3.org/2000/svg','polygon');
+        poly.setAttribute('points','0 0, 8 3, 0 6');
+        poly.setAttribute('fill', '#555');
+        m.appendChild(poly); defs.appendChild(m);
+      });
+      svg.insertBefore(defs, svg.firstChild);
+    }
+  }
+
+  function drawArrows(tab) {
+    const svg = document.getElementById('svg-'+tab);
+    if (!svg) return;
+    svg.innerHTML = '';
+    ensureDefs(svg);
+
+    const a = (f,t,c) => addArrow(svg, f, t, '', c);
+
+    if (tab === 'guest') {
+      a('g-start','g-home'); a('g-home','g-search'); a('g-search','g-svc');
+      a('g-svc','g-wantbuy'); a('g-wantbuy','g-enquiry'); a('g-wantbuy','g-needlogin');
+      a('g-enquiry','g-submit'); a('g-submit','g-thanks'); a('g-thanks','g-end1');
+      a('g-needlogin','g-blisting'); a('g-blisting','g-bdetail'); a('g-bdetail','g-loggedin');
+      a('g-loggedin','g-login2'); a('g-loggedin','g-cart'); a('g-cart','g-end2');
+      a('g-home','g-blog'); a('g-blog','g-blogd');
+      a('g-home','g-about'); a('g-about','g-contact'); a('g-contact','g-faq'); a('g-faq','g-terms');
+      a('g-home','g-partner'); a('g-partner','g-partdoc'); a('g-partdoc','g-ref'); a('g-ref','g-refdoc');
+    }
+    if (tab === 'auth') {
+      a('a-start','a-landing'); a('a-landing','a-isauth'); a('a-isauth','a-dash'); a('a-dash','a-end1');
+      a('a-isauth','a-login'); a('a-login','a-cred'); a('a-cred','a-loggedin'); a('a-loggedin','a-dash2'); a('a-dash2','a-end2');
+      a('a-cred','a-forgot'); a('a-forgot','a-email'); a('a-email','a-emailok');
+      a('a-emailok','a-sent'); a('a-emailok','a-nomail');
+      a('a-sent','a-reset'); a('a-reset','a-newpass'); a('a-newpass','a-confirm'); a('a-confirm','a-end3');
+      a('a-login','a-signup'); a('a-signup','a-form'); a('a-form','a-otp'); a('a-otp','a-otpok');
+      a('a-otpok','a-regdone'); a('a-regdone','a-end4'); a('a-otpok','a-badotp'); a('a-badotp','a-otp');
+      a('a-dash','a-idle'); a('a-idle','a-idlemod'); a('a-idlemod','a-idleok');
+      a('a-idleok','a-stay'); a('a-idleok','a-logout'); a('a-logout','a-end5');
+    }
+    if (tab === 'buy') {
+      a('b-start','b-dash'); a('b-dash','b-bl'); a('b-bl','b-filter'); a('b-bl','b-bdetail');
+      a('b-bdetail','b-action'); a('b-action','b-wish'); a('b-action','b-cart'); a('b-bdetail','b-rec');
+      a('b-wish','b-wl'); a('b-wl','b-wact'); a('b-wact','b-movetoc'); a('b-wact','b-removew'); a('b-movetoc','b-checkout');
+      a('b-cart','b-checkout'); a('b-checkout','b-order'); a('b-order','b-proceed');
+      a('b-proceed','b-editcart'); a('b-proceed','b-pay'); a('b-pay','b-payok');
+      a('b-payok','b-success'); a('b-payok','b-fail'); a('b-fail','b-retry'); a('b-retry','b-pay');
+      a('b-success','b-orddet'); a('b-orddet','b-srn'); a('b-srn','b-end');
+      a('b-dash','b-bs'); a('b-bs','b-bsdet'); a('b-bsdet','b-bspay'); a('b-bspay','b-bsend');
+    }
+    if (tab === 'docs') {
+      a('d-start','d-dash');
+      a('d-dash','d-upload'); a('d-upload','d-tabs'); a('d-tabs','d-mand'); a('d-tabs','d-other'); a('d-tabs','d-map');
+      a('d-mand','d-add'); a('d-other','d-add'); a('d-map','d-add');
+      a('d-add','d-allup'); a('d-allup','d-submit'); a('d-allup','d-missing'); a('d-missing','d-upload');
+      a('d-submit','d-end1');
+      a('d-dash','d-signed'); a('d-signed','d-viewsig'); a('d-viewsig','d-signok');
+      a('d-signok','d-dl'); a('d-signok','d-preview'); a('d-dl','d-end2'); a('d-preview','d-end2');
+      a('d-dash','d-repo'); a('d-repo','d-repolist'); a('d-repolist','d-repoact');
+      a('d-repoact','d-repdl'); a('d-repoact','d-reprev'); a('d-repdl','d-end3'); a('d-reprev','d-end3');
+      a('d-dash','d-tx'); a('d-tx','d-txdet'); a('d-txdet','d-txact');
+      a('d-txact','d-conf'); a('d-txact','d-err'); a('d-txact','d-succ'); a('d-txact','d-expert');
+      a('d-conf','d-end4'); a('d-err','d-end4'); a('d-succ','d-end4'); a('d-expert','d-end4');
+    }
+    if (tab === 'full') {
+      a('f-start','f-home'); a('f-home','f-search'); a('f-home','f-direct');
+      a('f-search','f-svc'); a('f-svc','f-blog'); a('f-home','f-info'); a('f-home','f-part');
+      a('f-svc','f-isauth'); a('f-isauth','f-login'); a('f-isauth','f-enquiry'); a('f-isauth','f-dash');
+      a('f-login','f-dash');
+      a('f-dash','f-buy'); a('f-buy','f-cart'); a('f-cart','f-co'); a('f-co','f-pay'); a('f-pay','f-psuc');
+      a('f-dash','f-upload'); a('f-dash','f-signed'); a('f-dash','f-repo');
+      a('f-dash','f-tx'); a('f-tx','f-txd');
+      a('f-dash','f-ord'); a('f-ord','f-srn'); a('f-srn','f-cert');
+      a('f-psuc','f-ord');
+    }
+  }
+
+  // Initial draw
+  window.addEventListener('load', () => {
+    scale = 0.7; applyTransform();
+    drawArrows('guest');
+  });
+</script>
+</body>
+</html>
